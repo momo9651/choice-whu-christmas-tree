@@ -13,6 +13,22 @@
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
 }
 
+/* 自托管 OFL 字体：标题用马善政楷书，寄语用霞鹜文楷，避免任何外网字体依赖。 */
+@font-face {
+  font-family: "MaShanZheng";
+  src: url("./fonts/MaShanZheng-Regular-gb2312.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LXGW WenKai Screen";
+  src: url("./fonts/LXGWWenKaiScreen-gb2312.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -61,6 +77,91 @@ button { font: inherit; color: inherit; }
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+.greeting {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--top) + 58px);
+  left: max(var(--edge), env(safe-area-inset-left));
+  width: min(318px, 38vw);
+  padding: 2px 22px 2px 20px;
+  border-left: 1px solid rgb(246 202 130 / 45%);
+  background: linear-gradient(90deg, rgb(8 13 22 / 78%), rgb(8 13 22 / 34%) 64%, rgb(8 13 22 / 0) 96%);
+  pointer-events: none;
+}
+.greeting::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 10px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 12px 2px rgb(246 202 130 / 55%);
+}
+.greeting-title {
+  margin: 0;
+  font-family: "MaShanZheng", "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", Georgia, serif;
+  font-size: clamp(23px, 2.35vw, 30px);
+  font-weight: 400;
+  line-height: 1.24;
+  letter-spacing: .035em;
+  text-wrap: balance;
+  color: #f8d28d;
+  text-shadow:
+    0 0 16px rgb(246 202 130 / 32%),
+    0 0 42px rgb(246 202 130 / 16%),
+    0 1px 0 rgb(0 0 0 / 45%);
+}
+.greeting-lines {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(246 202 130 / 16%);
+  animation: greeting-block-in 520ms ease-out both;
+  animation-delay: var(--lines-in, 0ms);
+}
+.greeting-lines p {
+  margin: 0;
+  font-family: "LXGW WenKai Screen", "Kaiti SC", "KaiTi", "Songti SC", serif;
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: .02em;
+  color: rgb(232 226 214 / 92%);
+  text-shadow: 0 1px 10px rgb(8 13 22 / 90%);
+}
+.greeting-signoff {
+  margin: 14px 0 0;
+  font-family: "LXGW WenKai Screen", "Kaiti SC", "KaiTi", "Songti SC", serif;
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: .02em;
+  color: var(--muted);
+  text-shadow: 0 1px 10px rgb(8 13 22 / 90%);
+  animation: greeting-block-in 520ms ease-out both;
+  animation-delay: var(--signoff-in, 0ms);
+}
+
+/* 逐字显现：每个字符的 --d 延迟由 main.js 按「标题 → 每行 → 落款」计算。 */
+.greet-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.greet-char {
+  display: inline-block;
+  animation: greeting-char-in 760ms cubic-bezier(.22,.7,.3,1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes greeting-char-in {
+  from { opacity: 0; transform: translateY(.3em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes greeting-block-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .controls { position: absolute; z-index: 2; right: var(--right); display: flex; gap: 8px; }
@@ -473,6 +574,15 @@ dialog { color: inherit; border: 0; padding: 0; }
 .viewer-next { right: var(--right); }
 .viewer-previous, .viewer-next { top: 50%; translate: 0 -50%; }
 @media (max-width: 620px) {
+  .greeting {
+    top: calc(var(--top) + 54px);
+    width: min(298px, calc(100vw - 92px));
+    padding-right: 10px;
+  }
+  .greeting-title { font-size: 21px; }
+  .greeting-lines { margin-top: 10px; padding-top: 10px; }
+  .greeting-lines p { font-size: 13px; line-height: 1.64; }
+  .greeting-signoff { margin-top: 11px; font-size: 12px; }
   .prints { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .studio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .camera-hud:not([data-collapsed]) { width: 144px; }
@@ -484,4 +594,7 @@ dialog { color: inherit; border: 0; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  /* 减弱动态时跳过逐字与分段延迟，直接完整显示开场祝福。 */
+  .greet-char, .greeting-lines, .greeting-signoff { animation: none !important; }
+  .greet-char { opacity: 1; transform: none; }
 }

@@ -1,4 +1,4 @@
-# 树上的圣诞相册 · 3D Christmas Tree Photo Wall
+﻿# 树上的圣诞相册 · 3D Christmas Tree Photo Wall
 
 > **A zero-backend, privacy-first 3D interactive Christmas tree & nebula photo wall.**  
 > Download or clone this repository, double-click `start.bat` (Windows) or `start.command` (macOS), and upload your own photos & music right in the browser (persisted locally via IndexedDB) — or drop images into `photos/` and run `node scripts/sync-photos.mjs` to deploy your own static site on GitHub Pages.
@@ -12,11 +12,12 @@
 
 ## 项目特点
 
-- **纯净全屏树景**：支持 **圣诞树、星云、爱心、土星环、星河螺旋** 5 种 3D 粒子形态旋涡错峰变换，未开启摄像头前界面无干扰文字，操作集中在边角图标（按钮名称与状态支持读屏读取）。
+- **纯净全屏树景**：支持 **圣诞树、星云、爱心、土星环、星河螺旋** 5 种 3D 粒子形态旋涡错峰变换；左上角以暖金小卡片按「标题 → 寄语逐行 → 落款」逐字显现开场祝福、多行寄语与署名，其余操作集中在边角图标（按钮名称与状态支持读屏读取）。
 - **下载即用、零构建依赖**：纯原生 HTML / CSS / ES Modules 静态站点，内置 Three.js `0.128.0`。无需打包编译，仓库根目录双击脚本即可一键启动本地服务。
+- **开箱即用的可商用默认音乐**：默认播放 **TRG Banks – Christmas Town**（CC0 1.0，可商用、无需署名，详见 [ATTRIBUTION.md](./ATTRIBUTION.md)）。
 - **两种方式换上你的照片与音乐**：
   1. **网页可视化自定义（零代码，浏览器本地持久化）**：点击右下角自定义图标，可随时**一键替换全部示例图、追加照片（优先排在正面）、拖入图片、置顶排序、单张移除、清空或更换背景音乐**；所有改动保存在当前浏览器的 IndexedDB 中，刷新不会丢失，也可一键恢复仓库默认。
-  2. **替换文件夹并同步（适合 Fork 自部署 GitHub Pages）**：直接把任意文件名与数量的照片放进 `photos/`（按需替换根目录 `music.mp3`），运行零依赖同步脚本即可生成缩略图并更新 `index.html`，直接推送到你的 GitHub 仓库即可公开访问。
+  2. **替换文件夹并同步（适合 Fork 自部署 GitHub Pages）**：直接把任意文件名与数量的照片放进 `photos/`（默认音乐可在 `config.js` 中指向 `assets/` 里的新曲目），运行零依赖同步脚本即可生成缩略图并更新 `index.html`，直接推送到你的 GitHub 仓库即可公开访问。
 - **自动启用摄像头手势 + 鼠键触控双支持**：
   - 摄像头手势（在 `localhost` 或 `HTTPS` 下打开页面默认尝试自动启用，也可点击右上角相机图标手动开关）：**握拳**成树、**张手**散成星云并移动旋转、**手势 1** 变爱心、**手势 2** 变土星环、**手势 3** 变星河螺旋；拇指与食指半捏合出现跟手光点瞄准，捏住将照片放大至中央，松手回飞原位。
   - 普通浏览：鼠标悬停相框高亮、点击从 3D 相框位置飞出居中看大图、拖拽惯性旋转、滚轮或双指缩放、双击复位视角；点击自定义弹窗缩略图也可直接查看大图（3D 不可用时同样支持）。
@@ -64,7 +65,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 1. Fork 本仓库（或将本地源码推送到你自己的 GitHub 仓库）。
 2. 删除 `photos/` 里的示例图片，放入你自己的照片（支持 `.jpg`、`.jpeg`、`.png`、`.webp`、`.avif`、`.gif`，支持中文或带空格的文件名）。
-3. 如需更换默认音乐，直接替换根目录的 `music.mp3`。
+3. 如需更换默认音乐，把音频文件放进 `assets/`，再修改 `config.js` 中 `musicConfig.defaultSrc` 指向它；**开场祝福、寄语与署名**同样在 `config.js` 的 `siteConfig` 中修改（占位符 `{name}`、`{sender}` 会自动替换），保存后刷新页面即可生效。
 4. 在仓库根目录运行零依赖同步脚本：
 
 ```powershell
@@ -98,15 +99,38 @@ node scripts/sync-photos.mjs
 
 ---
 
+## 修改开场祝福与署名
+
+页面左上角的祝福卡片由根目录 `config.js` 驱动，改完保存、刷新即可生效，无需重新构建：
+
+| 字段 | 作用 | 默认值 |
+| :--- | :--- | :--- |
+| `recipientName` | 收礼人称呼 | `亲爱的你` |
+| `greetingTemplate` | 开场祝福标题，可用 `{name}` | `Merry Christmas, {name}` |
+| `blessingLines` | 多行寄语（数组，建议 2–4 句） | `这一年，谢谢你的陪伴` 等 3 句 |
+| `senderName` | 署名 | `想念你的人` |
+| `senderSignoff` | 落款，可用 `{sender}` | `— {sender}，愿你被这个冬天温柔以待` |
+
+默认音乐同样在 `config.js` 的 `musicConfig` 中配置：`defaultSrc` 指向 `assets/bgm-trg-banks-christmas-town.mp3`，`defaultLabel` 是自定义面板中显示的名称。`assets/` 内还备有 HoliznaCC0、TRG Banks 与 Ondrosik 的其他曲目，改 `defaultSrc` 即可切换，清单见 [ATTRIBUTION.md](./ATTRIBUTION.md)。
+
+开场祝福会按「标题 → 每行寄语 → 落款」逐字显现。速度在 `src/main.js` 的 `GREETING_TIMING` 中调整：`start` 是开场等待，`titleStep` / `lineStep` / `signoffStep` 是各段逐字间隔，`titleGap` / `lineGap` / `signoffGap` 是段间停顿（单位毫秒）。标题使用本地自托管的马善政楷书，寄语使用霞鹜文楷，字体许可见 [ATTRIBUTION.md](./ATTRIBUTION.md)。
+
+---
+
 ## 目录结构
 
 ```text
 .
 ├─ index.html              # 页面入口、默认相册清单（PHOTOS 同步区）与自定义弹窗
+├─ config.js               # 开场祝福 / 寄语 / 署名与默认音乐配置
+├─ ATTRIBUTION.md          # 素材来源与许可（含默认 CC0 音乐）
 ├─ start.bat               # Windows 双击启动脚本
 ├─ start.command           # macOS 双击启动脚本
-├─ music.mp3               # 默认背景音乐
+├─ music.mp3               # 旧版音乐（来源不明，页面已不再引用）
 ├─ assets/
+│  ├─ bgm-trg-banks-christmas-town.mp3 # 默认背景音乐（TRG Banks Christmas Town，CC0）
+│  ├─ bgm-*.mp3            # 其他备选 CC0 曲目（HoliznaCC0 / TRG Banks / Ondrosik）
+│  ├─ fonts/               # 自托管 OFL 字体（马善政楷书 / 霞鹜文楷）
 │  ├─ site.css             # 全屏暗夜暖金样式与纯 CSS 图标
 │  ├─ star.png             # 站点图标
 │  ├─ tree-poster.webp     # WebGL 不可用时的静态降级图
@@ -143,5 +167,6 @@ node --test tests/*.test.mjs
 ## 素材与开源协议
 
 - 本项目代码采用 [MIT License](./LICENSE) 开源。
+- 默认背景音乐为 **TRG Banks – Christmas Town**，采用 **CC0 1.0** 许可，可商用且无需署名；其他备选曲目、字体许可与来源说明见 [ATTRIBUTION.md](./ATTRIBUTION.md)。
 - 仓库默认自带的 12 张示例照片为暖冬主题原创与 CC0 公共领域摄影作品，仅作开箱展示使用，欢迎随时替换为你的照片。
 - 仓库内置 Three.js `0.128.0`（MIT License，详见 [src/vendor/THREE-LICENSE.txt](./src/vendor/THREE-LICENSE.txt)）。

@@ -8,6 +8,7 @@
   <title>树上的圣诞相册</title>
   <link rel="icon" type="image/png" href="./assets/star.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="./config.js">
   <link rel="modulepreload" href="./src/main.js">
   <link rel="modulepreload" href="./src/scene.js">
   <link rel="modulepreload" href="./src/vendor/three.module.js">
@@ -15,6 +16,7 @@
   <link rel="modulepreload" href="./src/storage.js">
   <link rel="modulepreload" href="./src/gestures.js">
   <link rel="modulepreload" href="./src/camera.js">
+  <link rel="preload" href="./assets/fonts/MaShanZheng-Regular-gb2312.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/site.css">
   <script type="module" src="./src/main.js"></script>
   <noscript><style>
@@ -42,6 +44,12 @@
           <button class="camera-toggle" id="camera-toggle" type="button" aria-label="收起预览窗" aria-expanded="true"><i class="icon icon-chevron" aria-hidden="true"><b></b></i></button>
         </div>
       </aside>
+
+      <section class="greeting" id="greeting" aria-label="开场祝福" hidden>
+        <p class="greeting-title" id="greeting-title"></p>
+        <div class="greeting-lines" id="greeting-lines"></div>
+        <p class="greeting-signoff" id="greeting-signoff"></p>
+      </section>
 
       <div class="controls controls-top" role="group" aria-label="圣诞树控制">
         <button class="control" id="gesture-button" type="button" aria-label="开启手势" aria-pressed="false" hidden><i class="icon icon-camera" aria-hidden="true"><b></b></i></button>
@@ -98,7 +106,7 @@
       <section class="studio-section studio-music" aria-label="背景音乐设置">
         <div class="studio-music-info">
           <span class="studio-label">背景音乐</span>
-          <span class="studio-music-name" id="studio-music-name">默认音乐 (music.mp3)</span>
+          <span class="studio-music-name" id="studio-music-name">默认音乐 · Snow Globe</span>
         </div>
         <div class="studio-music-actions">
           <button class="studio-btn" id="studio-music-change" type="button">更换音乐</button>
@@ -122,6 +130,6 @@
     <button class="control viewer-next" type="button" id="viewer-next" aria-label="下一张"><i class="icon icon-next" aria-hidden="true"><b></b></i></button>
     <p class="sr-only" id="viewer-position" aria-live="polite"></p>
   </dialog>
-  <audio id="music" loop preload="none" src="./music.mp3"></audio>
+  <audio id="music" loop preload="none" src="./assets/bgm-ondrosik-snow-globe.mp3"></audio>
 </body>
 </html>

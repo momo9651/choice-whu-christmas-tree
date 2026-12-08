@@ -1,10 +1,12 @@
+import { siteConfig, musicConfig } from '../config.js';
 import { loadScene, preloadSceneEngine } from './scene.js';
 import { preloadCameraLibrary, startCamera } from './camera.js';
 import { createGestureTracker } from './gestures.js';
 import { createLocalStore } from './storage.js';
 import { createPhotoCollection } from './photos.js';
 
-const DEFAULT_MUSIC_SRC = './music.mp3';
+const DEFAULT_MUSIC_SRC = musicConfig.defaultSrc;
+const DEFAULT_MUSIC_LABEL = musicConfig.defaultLabel;
 const SHAPE_ORDER = ['tree', 'nebula', 'heart', 'ring', 'spiral'];
 const SHAPE_META = {
   tree: { name: '圣诞树', gesture: '握拳' },
@@ -104,10 +106,135 @@ let camera = null;
 let lastHandPoints = null;
 let viewer = null;
 let toastTimer;
-let currentMusicSrc = DEFAULT_MUSIC_SRC;
+let currentMusicSrc = null;
 
 function announce(element, text) {
   if (element && element.textContent !== text) element.textContent = text;
+}
+
+/* 开场祝福的显现节奏（毫秒）。想整体更快/更慢，优先改 start 与各 step。 */
+const GREETING_TIMING = {
+  start: 320,       // 整段祝福开场前的静候
+  titleStep: 40,    // 标题逐字间隔
+  titleGap: 240,    // 标题结束 → 第一行寄语
+  lineStep: 28,     // 寄语行内逐字间隔
+  lineGap: 100,     // 行与行之间的额外停顿
+  signoffGap: 260,  // 最后一行寄语 → 落款
+  signoffStep: 28,  // 落款逐字间隔
+};
+
+/* 把文本拆成「拉丁词 / 单个字符」：拉丁词整体换行，中文逐字换行，收尾标点跟随前一个词。 */
+const CLOSING_PUNCTUATION = /[,.;:!?)\]，。；：！？、）】》」』”’…]/u;
+function splitGreetingTokens(text) {
+  const tokens = [];
+  let word = '';
+  const flushWord = () => {
+    if (!word) return;
+    tokens.push({ text: word, group: true });
+    word = '';
+  };
+  for (const char of Array.from(text)) {
+    if (/[\p{Script=Latin}\p{Nd}'’\-]/u.test(char)) {
+      word += char;
+    } else {
+      flushWord();
+      const last = tokens[tokens.length - 1];
+      if (CLOSING_PUNCTUATION.test(char) && last && last.text !== ' ') {
+        last.text += char;
+        last.group = true;
+      } else {
+        tokens.push({ text: char, group: false });
+      }
+    }
+  }
+  flushWord();
+  return tokens;
+}
+
+/* 渲染一段文字，按 startDelay + 序号 × step 给每个字符写入 --d 延迟，返回下一段的起始时间。 */
+function paintGreetingText(target, text, startDelay, step) {
+  let delay = startDelay;
+  const fragment = document.createDocumentFragment();
+  for (const token of splitGreetingTokens(text)) {
+    if (!token.group && /^\s$/u.test(token.text)) {
+      fragment.append(' ');
+      delay += step;
+      continue;
+    }
+    const word = document.createElement('span');
+    word.className = 'greet-word';
+    for (const char of Array.from(token.text)) {
+      const span = document.createElement('span');
+      span.className = 'greet-char';
+      span.textContent = char;
+      span.style.setProperty('--d', `${Math.round(delay)}ms`);
+      word.append(span);
+      delay += step;
+    }
+    fragment.append(word);
+  }
+  target.replaceChildren(fragment);
+  return delay;
+}
+
+function renderGreeting() {
+  const section = byId('greeting');
+  if (!section) return;
+  const title = byId('greeting-title');
+  const lines = byId('greeting-lines');
+  const signoff = byId('greeting-signoff');
+  const {
+    recipientName = '',
+    greetingTemplate = '',
+    blessingLines = [],
+    senderName = '',
+    senderSignoff = '',
+  } = siteConfig || {};
+  const fill = value => String(value ?? '')
+    .replaceAll('{name}', () => String(recipientName))
+    .replaceAll('{sender}', () => String(senderName))
+    .trim();
+
+  const timing = GREETING_TIMING;
+  let cursor = timing.start;
+
+  const heading = fill(greetingTemplate);
+  title.hidden = !heading;
+  if (heading) {
+    cursor = paintGreetingText(title, heading, cursor, timing.titleStep);
+  } else {
+    title.replaceChildren();
+  }
+
+  const texts = (Array.isArray(blessingLines) ? blessingLines : []).map(fill).filter(Boolean);
+  lines.hidden = texts.length === 0;
+  let linesStart = 0;
+  if (texts.length) {
+    if (heading) cursor += timing.titleGap;
+    linesStart = cursor;
+    lines.replaceChildren(...texts.map(text => {
+      const line = document.createElement('p');
+      cursor = paintGreetingText(line, text, cursor, timing.lineStep) + timing.lineGap;
+      return line;
+    }));
+  } else {
+    lines.replaceChildren();
+  }
+
+  const sign = fill(senderSignoff);
+  signoff.hidden = !sign;
+  let signoffStart = 0;
+  if (sign) {
+    if (heading || texts.length) cursor += timing.signoffGap;
+    signoffStart = cursor;
+    paintGreetingText(signoff, sign, cursor, timing.signoffStep);
+  } else {
+    signoff.replaceChildren();
+  }
+
+  section.style.setProperty('--lines-in', `${Math.round(linesStart)}ms`);
+  section.style.setProperty('--signoff-in', `${Math.round(signoffStart)}ms`);
+  section.hidden = !heading && !texts.length && !sign;
 }
 
 function showToast(message, duration = 4200) {
@@ -661,7 +788,7 @@ function syncMusicSource(customMusic) {
       syncMusic();
     }
   }
-  studioMusicName.textContent = customMusic ? customMusic.name : '默认音乐 (music.mp3)';
+  studioMusicName.textContent = customMusic ? customMusic.name : DEFAULT_MUSIC_LABEL;
   studioMusicReset.hidden = !customMusic;
 }
 
@@ -678,7 +805,7 @@ function renderStudio() {
   studioClear.disabled = stats.total === 0;
   studioReset.disabled = !stats.hasOverrides && !stats.hasCustomMusic;
   studioAdd.disabled = stats.customCount >= stats.maxCustom;
-  studioMusicName.textContent = stats.musicName || '默认音乐 (music.mp3)';
+  studioMusicName.textContent = stats.musicName || DEFAULT_MUSIC_LABEL;
   studioMusicReset.hidden = !stats.hasCustomMusic;
 
   if (!collection.all.length) {
@@ -943,6 +1070,7 @@ musicButton.addEventListener('click', async () => {
 });
 
 async function boot() {
+  renderGreeting();
   preloadSceneEngine().catch(() => {});
   if (cameraSupported) preloadCameraLibrary();
   try {
